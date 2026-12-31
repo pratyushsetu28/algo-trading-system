@@ -1,0 +1,1250 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard - {{ instrument }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Daily Status Banner -->
+    <div class="col-12 mb-3">
+        <div class="alert {% if can_trade %}alert-success{% else %}alert-warning{% endif %} d-flex align-items-center">
+            <i class="bi {% if can_trade %}bi-check-circle{% else %}bi-exclamation-triangle{% endif %} me-2 fs-4"></i>
+            <div>
+                <strong>Today's Status:</strong>
+                {% if can_trade %}
+                    Trading Allowed | Trades: {{ daily_stats.total_trades }}/3 | Wins: {{ daily_stats.winning_trades }}/2 | Losses: {{ daily_stats.losing_trades }}/1
+                {% else %}
+                    <span class="text-danger">{{ stop_reason }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Chart Section with Sidebar -->
+<div class="row mb-4">
+    <!-- Wide Chart - 9 columns -->
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> {{ instrument }} - 5 Min Chart</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex flex-wrap gap-1">
+                            <button id="toggle-cpr" class="btn btn-sm btn-outline-warning" onclick="toggleIndicator('cpr')" title="CPR Levels">CPR</button>
+                            <button id="toggle-ema" class="btn btn-sm btn-outline-info" onclick="toggleIndicator('ema')" title="EMA 9/21">EMA</button>
+                            <button id="toggle-st" class="btn btn-sm btn-outline-success" onclick="toggleIndicator('supertrend')" title="SuperTrend">ST</button>
+                            <button id="toggle-bb" class="btn btn-sm btn-outline-secondary" onclick="toggleIndicator('bb')" title="Bollinger Bands">BB</button>
+                            <button id="toggle-vol" class="btn btn-sm btn-outline-primary" onclick="toggleIndicator('volume')" title="Volume">Vol</button>
+                        </div>
+                        <span class="badge bg-info">IST</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="price-chart" style="height: 600px; width: 100%;"></div>
+                <div class="chart-legend px-3 py-1" style="background: rgba(0,0,0,0.3); font-size: 0.7rem;">
+                    <span class="me-2"><span style="color:#3498db;">━</span> EMA9</span>
+                    <span class="me-2"><span style="color:#e74c3c;">━</span> EMA21</span>
+                    <span class="me-2"><span style="color:#00ff88;">━</span> ST(Bull)</span>
+                    <span class="me-2"><span style="color:#ff4757;">━</span> ST(Bear)</span>
+                    <span class="me-2"><span style="color:#ffd700;">━</span> Pivot</span>
+                    <span class="me-2"><span style="color:#2ecc71;">┅</span> Support</span>
+                    <span><span style="color:#e74c3c;">┅</span> Resistance</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compact Sidebar - 3 columns -->
+    <div class="col-lg-3">
+        <!-- Live Price -->
+        <div class="card mb-3">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-graph-up"></i> {{ instrument }}</h6>
+                <span id="live-timestamp" class="text-muted small"></span>
+            </div>
+            <div class="card-body py-2 text-center">
+                <div id="ltp-display" class="ltp-display" style="font-size: 2rem;">--</div>
+                <div id="change-display" class="fs-6 mb-2">--</div>
+                <div class="row text-center small">
+                    <div class="col-4">
+                        <small class="text-muted">Open</small>
+                        <div id="open-price">--</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">High</small>
+                        <div id="high-price" class="text-success">--</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">Low</small>
+                        <div id="low-price" class="text-danger">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Combined Signal -->
+        <div class="card mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-bullseye"></i> Signal</h6>
+            </div>
+            <div class="card-body py-2 text-center">
+                <span id="combined-badge" class="signal-badge neutral fs-5">LOADING</span>
+                <div class="mt-2">
+                    <small class="text-muted">Confidence:</small>
+                    <span id="combined-confidence">--</span>
+                </div>
+                <div id="combined-agreement" class="text-muted small">--</div>
+                <div id="combined-signal" class="d-none">--</div>
+            </div>
+            <div class="card-footer py-2">
+                <button id="generate-trade-btn" class="btn btn-primary btn-sm w-100" {% if not can_trade %}disabled{% endif %}>
+                    <i class="bi bi-plus-circle"></i> Trade
+                </button>
+            </div>
+        </div>
+
+        <!-- CPR Levels - Compact -->
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between">
+                <h6 class="mb-0"><i class="bi bi-rulers"></i> CPR</h6>
+                <span id="cpr-signal-badge" class="badge">--</span>
+            </div>
+            <div class="card-body py-2 small">
+                <div id="cpr-levels">
+                    <div class="d-flex justify-content-between"><span class="text-danger">R3:</span> <span id="cpr-r3">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-danger">R2:</span> <span id="cpr-r2">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-danger">R1:</span> <span id="cpr-r1">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-warning">TC:</span> <span id="cpr-tc">--</span></div>
+                    <div class="d-flex justify-content-between fw-bold"><span class="text-warning">Pivot:</span> <span id="cpr-pivot">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-warning">BC:</span> <span id="cpr-bc">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-success">S1:</span> <span id="cpr-s1">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-success">S2:</span> <span id="cpr-s2">--</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-success">S3:</span> <span id="cpr-s3">--</span></div>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between"><span class="text-muted">Position:</span> <span id="cpr-position">--</span></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Day:</span> <span id="cpr-daytype">--</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Technical Indicators -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-bar-chart-line"></i> Technical Indicators
+                    <i class="bi bi-info-circle text-muted ms-1" style="font-size: 0.7rem; cursor: pointer;"
+                       data-bs-toggle="popover"
+                       data-bs-placement="bottom"
+                       data-bs-trigger="click"
+                       data-bs-html="true"
+                       title="Scoring System"
+                       data-bs-content="<strong>10 Indicators</strong> (Equal Weight):<br>
+                       • RSI, MACD, EMA Cross, Bollinger<br>
+                       • ADX, SuperTrend, ATR, Stochastic<br>
+                       • VWAP, Volume<br><br>
+                       <strong>Score:</strong> BUY=+1, HOLD=0, SELL=-1<br>
+                       Range: -1.0 (Strong Sell) to +1.0 (Strong Buy)<br><br>
+                       <strong>Quality Filters:</strong><br>
+                       • Min Tech Score: 0.20 (20%)<br>
+                       • ATR Range: 10-40 pts (5-min)<br><br>
+                       <em>Trade requires 3/3 signals + quality pass</em>"></i>
+                </h5>
+                <span id="tech-signal-badge" class="badge">--</span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <small class="text-muted">Overall Score</small>
+                        <div id="tech-score" class="fs-4">--</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="text-muted">Signals</small>
+                        <div>
+                            <span class="text-success" id="tech-buy-count">0</span> Buy /
+                            <span class="text-danger" id="tech-sell-count">0</span> Sell /
+                            <span class="text-muted" id="tech-neutral-count">0</span> Neutral
+                        </div>
+                    </div>
+                </div>
+                <div class="row" id="indicators-grid">
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">RSI</small>
+                            <div id="ind-rsi-value">--</div>
+                            <small id="ind-rsi-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">MACD</small>
+                            <div id="ind-macd-value">--</div>
+                            <small id="ind-macd-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">ADX</small>
+                            <div id="ind-adx-value">--</div>
+                            <small id="ind-adx-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">SuperTrend</small>
+                            <div id="ind-supertrend-value">--</div>
+                            <small id="ind-supertrend-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">EMA Cross</small>
+                            <div id="ind-ema-value">--</div>
+                            <small id="ind-ema-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">Bollinger</small>
+                            <div id="ind-bb-value">--</div>
+                            <small id="ind-bb-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">ATR</small>
+                            <div id="ind-atr-value">--</div>
+                            <small id="ind-atr-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">Stochastic</small>
+                            <div id="ind-stoch-value">--</div>
+                            <small id="ind-stoch-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">VWAP</small>
+                            <div id="ind-vwap-value">--</div>
+                            <small id="ind-vwap-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-lg-3 mb-2">
+                        <div class="indicator-card card p-2">
+                            <small class="text-muted">Volume</small>
+                            <div id="ind-vol-value">--</div>
+                            <small id="ind-vol-signal" class="text-muted">--</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- News Sentiment -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-newspaper"></i> News Sentiment</h5>
+                <span id="news-signal-badge" class="badge">--</span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <small class="text-muted">Market Mood</small>
+                        <div id="news-mood" class="fs-6">--</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="text-muted">Sentiment Score</small>
+                        <div id="news-score" class="fs-4">--</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <span class="text-success"><i class="bi bi-arrow-up"></i> <span id="news-bullish">0</span> Bullish</span> |
+                    <span class="text-danger"><i class="bi bi-arrow-down"></i> <span id="news-bearish">0</span> Bearish</span> |
+                    <span class="text-muted"><span id="news-count">0</span> Total</span>
+                </div>
+                <!-- News Headlines in 3 Columns -->
+                <div class="row">
+                    <!-- Positive/Bullish -->
+                    <div class="col-4">
+                        <div class="text-center mb-2">
+                            <span class="badge bg-success">Bullish</span>
+                        </div>
+                        <div id="news-positive" style="max-height: 200px; overflow-y: auto; font-size: 0.75rem;">
+                            <div class="text-muted">Loading...</div>
+                        </div>
+                    </div>
+                    <!-- Neutral -->
+                    <div class="col-4">
+                        <div class="text-center mb-2">
+                            <span class="badge bg-secondary">Neutral</span>
+                        </div>
+                        <div id="news-neutral" style="max-height: 200px; overflow-y: auto; font-size: 0.75rem;">
+                            <div class="text-muted">Loading...</div>
+                        </div>
+                    </div>
+                    <!-- Negative/Bearish -->
+                    <div class="col-4">
+                        <div class="text-center mb-2">
+                            <span class="badge bg-danger">Bearish</span>
+                        </div>
+                        <div id="news-negative" style="max-height: 200px; overflow-y: auto; font-size: 0.75rem;">
+                            <div class="text-muted">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Signal section removed - using 3/3 rule (CPR + Technical + News) -->
+<!-- Pending Trades section removed - trades accessible via notification bell in navbar -->
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- TradingView Lightweight Charts -->
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+    const instrument = '{{ instrument }}';
+    let chart = null;
+    let candleSeries = null;
+    let volumeSeries = null;
+    let ema9Series = null;
+    let ema21Series = null;
+    let bbUpperSeries = null;
+    let bbLowerSeries = null;
+    let bbMidSeries = null;
+    let supertrendSeries = null;
+    let cprLines = [];
+
+    // Indicator visibility toggles - ALL OFF by default for cleaner chart
+    let showEMA = false;
+    let showBB = false;
+    let showSupertrend = false;
+    let showCPR = false;
+    let showVolume = false;
+
+    // Initialize chart
+    function initChart() {
+        const chartContainer = document.getElementById('price-chart');
+        chart = LightweightCharts.createChart(chartContainer, {
+            width: chartContainer.clientWidth,
+            height: 450,
+            layout: {
+                background: { type: 'solid', color: '#1e1e3f' },
+                textColor: '#b8b8d0',
+            },
+            grid: {
+                vertLines: { color: 'rgba(255, 255, 255, 0.05)' },
+                horzLines: { color: 'rgba(255, 255, 255, 0.05)' },
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+            },
+            rightPriceScale: {
+                borderColor: 'rgba(255, 255, 255, 0.2)',
+                scaleMargins: { top: 0.1, bottom: 0.2 },
+            },
+            timeScale: {
+                borderColor: 'rgba(255, 255, 255, 0.2)',
+                timeVisible: true,
+                secondsVisible: false,
+                // IST is UTC+5:30
+                fixLeftEdge: true,
+                fixRightEdge: false,  // Allow space on the right for current day
+                rightOffset: 12,      // Add empty space on the right (12 bars = ~1 hour)
+                barSpacing: 6,        // Slightly wider bars for better visibility
+            },
+            localization: {
+                timeFormatter: (timestamp) => {
+                    // Convert to IST (UTC+5:30)
+                    const date = new Date(timestamp * 1000);
+                    return date.toLocaleString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                    });
+                },
+                dateFormatter: (timestamp) => {
+                    const date = new Date(timestamp * 1000);
+                    return date.toLocaleString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        day: '2-digit',
+                        month: 'short'
+                    });
+                },
+            },
+        });
+
+        // Volume histogram (at bottom) - visibility matches toggle state
+        volumeSeries = chart.addHistogramSeries({
+            priceFormat: { type: 'volume' },
+            priceScaleId: 'volume',
+            visible: showVolume,  // Match initial toggle state
+        });
+        // Configure volume price scale
+        chart.priceScale('volume').applyOptions({
+            scaleMargins: { top: 0.85, bottom: 0 },
+        });
+
+        // Bollinger Bands (add first so they're behind candles) - start hidden
+        bbUpperSeries = chart.addLineSeries({
+            color: 'rgba(149, 165, 166, 0.5)',
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Dotted,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            visible: false,  // Start hidden
+        });
+        bbLowerSeries = chart.addLineSeries({
+            color: 'rgba(149, 165, 166, 0.5)',
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Dotted,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            visible: false,  // Start hidden
+        });
+        bbMidSeries = chart.addLineSeries({
+            color: 'rgba(149, 165, 166, 0.3)',
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            visible: false,  // Start hidden
+        });
+
+        // Candlestick series
+        candleSeries = chart.addCandlestickSeries({
+            upColor: '#00ff88',
+            downColor: '#ff4757',
+            borderUpColor: '#00ff88',
+            borderDownColor: '#ff4757',
+            wickUpColor: '#00ff88',
+            wickDownColor: '#ff4757',
+        });
+
+        // EMA lines
+        ema9Series = chart.addLineSeries({
+            color: '#3498db',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            title: 'EMA9',
+        });
+        ema21Series = chart.addLineSeries({
+            color: '#e74c3c',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            title: 'EMA21',
+        });
+
+        // SuperTrend line
+        supertrendSeries = chart.addLineSeries({
+            color: '#00ff88',
+            lineWidth: 2,
+            priceLineVisible: false,
+            lastValueVisible: true,
+            title: 'ST',
+        });
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            chart.applyOptions({ width: chartContainer.clientWidth });
+        });
+
+        // Load initial data
+        loadChartData('5m', '1d');
+    }
+
+    function loadChartData(interval, period) {
+        fetch(`/api/chart-data/?instrument=${instrument}&interval=${interval}&period=${period}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Chart data error:', data.error);
+                    return;
+                }
+
+                // Set candlestick data (timestamps are in UTC, display formatting handles IST)
+                candleSeries.setData(data.candles);
+
+                // Set volume data (always load, visibility controlled by options)
+                if (data.volume) {
+                    volumeSeries.setData(data.volume);
+                    volumeSeries.applyOptions({ visible: showVolume });
+                }
+
+                // Set indicator data (always load, visibility controlled)
+                if (data.indicators) {
+                    // EMA
+                    if (data.indicators.ema9) ema9Series.setData(data.indicators.ema9);
+                    if (data.indicators.ema21) ema21Series.setData(data.indicators.ema21);
+                    ema9Series.applyOptions({ visible: showEMA });
+                    ema21Series.applyOptions({ visible: showEMA });
+
+                    // Bollinger Bands
+                    if (data.indicators.bb_upper) bbUpperSeries.setData(data.indicators.bb_upper);
+                    if (data.indicators.bb_lower) bbLowerSeries.setData(data.indicators.bb_lower);
+                    if (data.indicators.bb_mid) bbMidSeries.setData(data.indicators.bb_mid);
+                    bbUpperSeries.applyOptions({ visible: showBB });
+                    bbLowerSeries.applyOptions({ visible: showBB });
+                    bbMidSeries.applyOptions({ visible: showBB });
+
+                    // SuperTrend
+                    if (data.indicators.supertrend) {
+                        const stData = data.indicators.supertrend.map(d => ({
+                            time: d.time,
+                            value: d.value,
+                        }));
+                        supertrendSeries.setData(stData);
+
+                        // Update color based on last direction
+                        const lastST = data.indicators.supertrend[data.indicators.supertrend.length - 1];
+                        if (lastST) {
+                            supertrendSeries.applyOptions({ color: lastST.color, visible: showSupertrend });
+                        }
+                    }
+                }
+
+                // Store and add CPR price lines
+                if (data.cpr_levels) {
+                    storedCprLevels = data.cpr_levels;
+                    if (showCPR) {
+                        addCprLines(storedCprLevels);
+                    }
+                }
+
+                // Scroll to show current data with some space on the right
+                chart.timeScale().scrollToRealTime();
+            })
+            .catch(err => console.error('Error loading chart:', err));
+    }
+
+    // Store CPR levels for toggle without reload
+    let storedCprLevels = null;
+
+    // Toggle indicator visibility
+    function toggleIndicator(indicator) {
+        console.log('Toggling:', indicator);
+        switch(indicator) {
+            case 'ema':
+                showEMA = !showEMA;
+                ema9Series.applyOptions({ visible: showEMA });
+                ema21Series.applyOptions({ visible: showEMA });
+                break;
+            case 'bb':
+                showBB = !showBB;
+                bbUpperSeries.applyOptions({ visible: showBB });
+                bbLowerSeries.applyOptions({ visible: showBB });
+                bbMidSeries.applyOptions({ visible: showBB });
+                // Reload to get BB data if needed
+                if (showBB) loadChartData('5m', '1d');
+                break;
+            case 'supertrend':
+                showSupertrend = !showSupertrend;
+                supertrendSeries.applyOptions({ visible: showSupertrend });
+                break;
+            case 'cpr':
+                showCPR = !showCPR;
+                // Toggle CPR lines visibility without reload
+                toggleCprLines();
+                break;
+            case 'volume':
+                showVolume = !showVolume;
+                if (volumeSeries) {
+                    volumeSeries.applyOptions({ visible: showVolume });
+                    // Also toggle the volume price scale visibility
+                    chart.priceScale('volume').applyOptions({ visible: showVolume });
+                }
+                console.log('Volume toggled:', showVolume);
+                break;
+        }
+        updateToggleButtons();
+    }
+
+    // Toggle CPR lines without reloading chart
+    function toggleCprLines() {
+        if (showCPR && storedCprLevels) {
+            // Re-add CPR lines from stored levels
+            addCprLines(storedCprLevels);
+        } else {
+            // Remove all CPR lines
+            cprLines.forEach(line => {
+                try { candleSeries.removePriceLine(line); } catch(e) {}
+            });
+            cprLines = [];
+        }
+    }
+
+    // Add CPR lines to chart
+    function addCprLines(levels) {
+        // Remove existing CPR lines first
+        cprLines.forEach(line => {
+            try { candleSeries.removePriceLine(line); } catch(e) {}
+        });
+        cprLines = [];
+
+        // Resistance levels (red shades)
+        if (levels.r3) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.r3, color: '#c0392b', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dotted,
+                axisLabelVisible: true, title: 'R3',
+            }));
+        }
+        if (levels.r2) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.r2, color: '#e74c3c', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dotted,
+                axisLabelVisible: true, title: 'R2',
+            }));
+        }
+        if (levels.r1) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.r1, color: '#ff6b6b', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true, title: 'R1',
+            }));
+        }
+
+        // CPR Zone (TC, Pivot, BC)
+        if (levels.tc) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.tc, color: '#f39c12', lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true, title: 'TC',
+            }));
+        }
+        if (levels.pivot) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.pivot, color: '#ffd700', lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true, title: 'Pivot',
+            }));
+        }
+        if (levels.bc) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.bc, color: '#f39c12', lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true, title: 'BC',
+            }));
+        }
+
+        // Support levels (green shades)
+        if (levels.s1) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.s1, color: '#2ecc71', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true, title: 'S1',
+            }));
+        }
+        if (levels.s2) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.s2, color: '#27ae60', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dotted,
+                axisLabelVisible: true, title: 'S2',
+            }));
+        }
+        if (levels.s3) {
+            cprLines.push(candleSeries.createPriceLine({
+                price: levels.s3, color: '#1e8449', lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dotted,
+                axisLabelVisible: true, title: 'S3',
+            }));
+        }
+    }
+
+    function updateToggleButtons() {
+        document.getElementById('toggle-ema').classList.toggle('active', showEMA);
+        document.getElementById('toggle-bb').classList.toggle('active', showBB);
+        document.getElementById('toggle-st').classList.toggle('active', showSupertrend);
+        document.getElementById('toggle-cpr').classList.toggle('active', showCPR);
+        document.getElementById('toggle-vol').classList.toggle('active', showVolume);
+    }
+
+    // Initialize chart on load
+    document.addEventListener('DOMContentLoaded', function() {
+        initChart();
+        // Set initial toggle button states
+        updateToggleButtons();
+        // Load all components independently (one failure won't affect others)
+        loadAllComponentsIndependently();
+        // Auto-refresh every 30 seconds - also independent
+        setInterval(loadAllComponentsIndependently, 30000);
+
+        // Initialize Bootstrap popovers for info tooltips
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        popoverTriggerList.map(function (el) { return new bootstrap.Popover(el); });
+    });
+
+    // Load all components with a single API call (optimized)
+    function loadAllComponentsIndependently() {
+        // Single API call - distribute data to all components
+        fetch(`/api/all-signals/?instrument=${instrument}`)
+            .then(response => response.json())
+            .then(data => {
+                // Update all components from single response
+                updateLiveData(data.live_data);
+                updateCPRData(data.signals?.cpr);
+                updateTechnicalData(data.signals?.technical);
+                updateNewsData(data.signals?.news);
+                updateCombinedSignal(data.signals?.combined);
+            })
+            .catch(err => {
+                console.error('Failed to load dashboard data:', err);
+            });
+    }
+
+    // Show loading state for a component
+    function showComponentLoading(elementId) {
+        const el = document.getElementById(elementId);
+        if (el) el.classList.add('component-loading');
+    }
+
+    // Hide loading state for a component
+    function hideComponentLoading(elementId) {
+        const el = document.getElementById(elementId);
+        if (el) el.classList.remove('component-loading');
+    }
+
+    // Show error for a component (graceful degradation)
+    function showComponentError(componentName, error) {
+        console.error(`[${componentName}] Load error:`, error);
+        // Don't show error to user - just keep previous data or show placeholder
+    }
+
+    // === COMPONENT UPDATERS (receive pre-fetched data) ===
+
+    // Update Live Price Data
+    function updateLiveData(live) {
+        if (!live) return;
+        try {
+            document.getElementById('ltp-display').textContent = formatNumber(live.ltp, 2);
+            const changeClass = live.change >= 0 ? 'price-up' : 'price-down';
+            const changeSign = live.change >= 0 ? '+' : '';
+            document.getElementById('change-display').innerHTML =
+                `<span class="${changeClass}">${changeSign}${formatNumber(live.change)} (${changeSign}${formatNumber(live.change_pct)}%)</span>`;
+            document.getElementById('open-price').textContent = formatNumber(live.open);
+            document.getElementById('high-price').textContent = formatNumber(live.high);
+            document.getElementById('low-price').textContent = formatNumber(live.low);
+            document.getElementById('live-timestamp').textContent = new Date(live.timestamp).toLocaleTimeString();
+        } catch (err) {
+            showComponentError('LiveData', err);
+        }
+    }
+
+    // Update CPR Data
+    function updateCPRData(cpr) {
+        if (!cpr) return;
+        try {
+            updateSignalBadge('cpr-signal-badge', cpr.signal);
+            document.getElementById('cpr-r3').textContent = formatNumber(cpr.levels?.r3);
+            document.getElementById('cpr-r2').textContent = formatNumber(cpr.levels?.r2);
+            document.getElementById('cpr-r1').textContent = formatNumber(cpr.levels?.r1);
+            document.getElementById('cpr-tc').textContent = formatNumber(cpr.levels?.tc);
+            document.getElementById('cpr-pivot').textContent = formatNumber(cpr.levels?.pivot);
+            document.getElementById('cpr-bc').textContent = formatNumber(cpr.levels?.bc);
+            document.getElementById('cpr-s1').textContent = formatNumber(cpr.levels?.s1);
+            document.getElementById('cpr-s2').textContent = formatNumber(cpr.levels?.s2);
+            document.getElementById('cpr-s3').textContent = formatNumber(cpr.levels?.s3);
+            document.getElementById('cpr-position').textContent = cpr.position || '--';
+            document.getElementById('cpr-daytype').textContent = cpr.day_type || '--';
+        } catch (err) {
+            showComponentError('CPR', err);
+        }
+    }
+
+    // Update Technical Indicators Data
+    function updateTechnicalData(tech) {
+        if (!tech) return;
+        try {
+            updateSignalBadge('tech-signal-badge', tech.signal);
+            document.getElementById('tech-score').textContent = formatNumber(tech.score, 1);
+            document.getElementById('tech-buy-count').textContent = tech.buy_signals || 0;
+            document.getElementById('tech-sell-count').textContent = tech.sell_signals || 0;
+            document.getElementById('tech-neutral-count').textContent = tech.neutral_signals || 0;
+
+            // Indicators
+            if (tech.indicators) {
+                document.getElementById('ind-rsi-value').textContent = formatNumber(tech.indicators.rsi?.value, 1);
+                document.getElementById('ind-rsi-signal').textContent = tech.indicators.rsi?.signal || '--';
+                document.getElementById('ind-macd-value').textContent = formatNumber(tech.indicators.macd?.value, 2);
+                document.getElementById('ind-macd-signal').textContent = tech.indicators.macd?.signal || '--';
+                document.getElementById('ind-adx-value').textContent = formatNumber(tech.indicators.adx?.value, 1);
+                document.getElementById('ind-adx-signal').textContent = tech.indicators.adx?.signal || '--';
+                document.getElementById('ind-supertrend-value').textContent = formatNumber(tech.indicators.supertrend?.value, 0);
+                document.getElementById('ind-supertrend-signal').textContent = tech.indicators.supertrend?.signal || '--';
+                document.getElementById('ind-ema-value').textContent = `${formatNumber(tech.indicators.ema_crossover?.ema9, 0)}/${formatNumber(tech.indicators.ema_crossover?.ema21, 0)}`;
+                document.getElementById('ind-ema-signal').textContent = tech.indicators.ema_crossover?.signal || '--';
+                document.getElementById('ind-bb-value').textContent = `${formatNumber(tech.indicators.bollinger?.upper, 0)}/${formatNumber(tech.indicators.bollinger?.lower, 0)}`;
+                document.getElementById('ind-bb-signal').textContent = tech.indicators.bollinger?.signal || '--';
+                // New indicators
+                document.getElementById('ind-atr-value').textContent = formatNumber(tech.indicators.atr?.value, 1);
+                document.getElementById('ind-atr-signal').textContent = tech.indicators.atr?.signal || '--';
+                document.getElementById('ind-stoch-value').textContent = `K:${formatNumber(tech.indicators.stochastic?.k, 0)} D:${formatNumber(tech.indicators.stochastic?.d, 0)}`;
+                document.getElementById('ind-stoch-signal').textContent = tech.indicators.stochastic?.signal || '--';
+                document.getElementById('ind-vwap-value').textContent = formatNumber(tech.indicators.vwap?.value, 0);
+                document.getElementById('ind-vwap-signal').textContent = tech.indicators.vwap?.signal || '--';
+                document.getElementById('ind-vol-value').textContent = `${formatNumber(tech.indicators.volume?.ratio, 2)}x`;
+                document.getElementById('ind-vol-signal').textContent = tech.indicators.volume?.signal || '--';
+            }
+        } catch (err) {
+            showComponentError('Technical', err);
+        }
+    }
+
+    // Update News Data
+    function updateNewsData(news) {
+        if (!news) return;
+        try {
+            updateSignalBadge('news-signal-badge', news.signal);
+            document.getElementById('news-mood').textContent = news.market_mood || '--';
+            document.getElementById('news-score').textContent = formatNumber(news.sentiment_score, 3);
+            document.getElementById('news-bullish').textContent = news.bullish_count || 0;
+            document.getElementById('news-bearish').textContent = news.bearish_count || 0;
+            document.getElementById('news-count').textContent = news.news_count || 0;
+
+            // Headlines - separated by sentiment
+            const positiveEl = document.getElementById('news-positive');
+            const neutralEl = document.getElementById('news-neutral');
+            const negativeEl = document.getElementById('news-negative');
+
+            if (news.top_headlines && news.top_headlines.length > 0) {
+                const bullish = news.top_headlines.filter(h => h.sentiment.includes('BULLISH'));
+                const bearish = news.top_headlines.filter(h => h.sentiment.includes('BEARISH'));
+                const neutral = news.top_headlines.filter(h => !h.sentiment.includes('BULLISH') && !h.sentiment.includes('BEARISH'));
+
+                positiveEl.innerHTML = bullish.length > 0
+                    ? bullish.map(h => `<div class="news-item mb-2 pb-2 border-bottom"><small class="news-title">${h.title}</small><br><small class="news-source text-muted">[${h.source}]</small></div>`).join('')
+                    : '<small class="text-muted">No bullish news</small>';
+
+                neutralEl.innerHTML = neutral.length > 0
+                    ? neutral.map(h => `<div class="news-item mb-2 pb-2 border-bottom"><small class="news-title">${h.title}</small><br><small class="news-source text-muted">[${h.source}]</small></div>`).join('')
+                    : '<small class="text-muted">No neutral news</small>';
+
+                negativeEl.innerHTML = bearish.length > 0
+                    ? bearish.map(h => `<div class="news-item mb-2 pb-2 border-bottom"><small class="news-title">${h.title}</small><br><small class="news-source text-muted">[${h.source}]</small></div>`).join('')
+                    : '<small class="text-muted">No bearish news</small>';
+            }
+        } catch (err) {
+            showComponentError('News', err);
+        }
+    }
+
+    // Update Combined Signal
+    function updateCombinedSignal(combined) {
+        if (!combined) return;
+        try {
+            const signalClass = getSignalClass(combined.signal);
+            document.getElementById('combined-signal').textContent = combined.signal || '--';
+            document.getElementById('combined-signal').className = `display-4 signal-${signalClass}`;
+            document.getElementById('combined-badge').textContent = combined.signal || '--';
+            document.getElementById('combined-badge').className = `signal-badge ${signalClass}`;
+            document.getElementById('combined-confidence').textContent = combined.confidence ? `${(combined.confidence * 100).toFixed(0)}%` : '--';
+            document.getElementById('combined-agreement').textContent = combined.agreement || '--';
+        } catch (err) {
+            showComponentError('Combined', err);
+        }
+    }
+
+    function formatNumber(num, decimals=2) {
+        if (num === null || num === undefined) return '--';
+        return parseFloat(num).toFixed(decimals);
+    }
+
+    function getSignalClass(signal) {
+        if (!signal) return 'neutral';
+        signal = signal.toUpperCase();
+        if (signal.includes('BUY')) return 'buy';
+        if (signal.includes('SELL')) return 'sell';
+        return 'neutral';
+    }
+
+    function updateSignalBadge(elementId, signal) {
+        const el = document.getElementById(elementId);
+        const signalClass = getSignalClass(signal);
+        el.className = `badge bg-${signalClass === 'buy' ? 'success' : signalClass === 'sell' ? 'danger' : 'secondary'}`;
+        el.textContent = signal || '--';
+    }
+
+    // Trade visualization on chart
+    let tradeLines = [];
+    let profitZoneSeries = null;
+    let lossZoneSeries = null;
+
+    function clearTradeLines() {
+        tradeLines.forEach(line => {
+            try { candleSeries.removePriceLine(line); } catch(e) {}
+        });
+        tradeLines = [];
+        // Remove zone series
+        if (profitZoneSeries) {
+            try { chart.removeSeries(profitZoneSeries); } catch(e) {}
+            profitZoneSeries = null;
+        }
+        if (lossZoneSeries) {
+            try { chart.removeSeries(lossZoneSeries); } catch(e) {}
+            lossZoneSeries = null;
+        }
+        // Clear markers
+        try { candleSeries.setMarkers([]); } catch(e) {}
+    }
+
+    function drawTradeLevels(tradeData) {
+        clearTradeLines();
+
+        const signal = tradeData.signal || tradeData.trade_type;
+        const isLong = signal === 'BUY' || signal === 'LONG';
+        const entry = tradeData.entry_price;
+        const sl = tradeData.stop_loss;
+        const t1 = tradeData.target1;
+        const t2 = tradeData.target2;
+
+        // Get chart time range for drawing zones
+        const visibleRange = chart.timeScale().getVisibleRange();
+        const startTime = visibleRange ? Math.floor(visibleRange.from) : Math.floor(Date.now()/1000) - 86400;
+        const endTime = Math.floor(Date.now()/1000) + 3600; // 1 hour into future
+
+        // Create area series for PROFIT ZONE (green transparent)
+        if (entry && t2) {
+            profitZoneSeries = chart.addAreaSeries({
+                topColor: 'rgba(39, 174, 96, 0.3)',  // Green transparent
+                bottomColor: 'rgba(39, 174, 96, 0.05)',
+                lineColor: 'rgba(39, 174, 96, 0.5)',
+                lineWidth: 0,
+                priceScaleId: 'right',
+                lastValueVisible: false,
+                priceLineVisible: false,
+            });
+            // For long: profit zone is entry to target2
+            // For short: profit zone is target2 to entry
+            const profitTop = isLong ? t2 : entry;
+            const profitBottom = isLong ? entry : t2;
+            profitZoneSeries.setData([
+                { time: startTime, value: profitTop },
+                { time: endTime, value: profitTop },
+            ]);
+        }
+
+        // Create area series for LOSS ZONE (red transparent)
+        if (entry && sl) {
+            lossZoneSeries = chart.addAreaSeries({
+                topColor: 'rgba(231, 76, 60, 0.3)',  // Red transparent
+                bottomColor: 'rgba(231, 76, 60, 0.05)',
+                lineColor: 'rgba(231, 76, 60, 0.5)',
+                lineWidth: 0,
+                priceScaleId: 'right',
+                lastValueVisible: false,
+                priceLineVisible: false,
+            });
+            // For long: loss zone is SL to entry
+            // For short: loss zone is entry to SL
+            const lossTop = isLong ? entry : sl;
+            const lossBottom = isLong ? sl : entry;
+            lossZoneSeries.setData([
+                { time: startTime, value: lossBottom },
+                { time: endTime, value: lossBottom },
+            ]);
+        }
+
+        // Entry price (blue solid line)
+        if (entry) {
+            tradeLines.push(candleSeries.createPriceLine({
+                price: entry,
+                color: '#3498db',
+                lineWidth: 3,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: `ENTRY: ${entry.toFixed(1)}`,
+            }));
+        }
+
+        // Stop Loss (red solid line with background)
+        if (sl) {
+            tradeLines.push(candleSeries.createPriceLine({
+                price: sl,
+                color: '#e74c3c',
+                lineWidth: 3,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: `STOP LOSS: ${sl.toFixed(1)}`,
+            }));
+        }
+
+        // Target 1 (green dashed line) - 33% position exit
+        if (t1) {
+            tradeLines.push(candleSeries.createPriceLine({
+                price: t1,
+                color: '#27ae60',
+                lineWidth: 2,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: `TARGET 1 (33%): ${t1.toFixed(1)}`,
+            }));
+        }
+
+        // Target 2 (bright green solid line) - 33% position exit
+        if (t2) {
+            tradeLines.push(candleSeries.createPriceLine({
+                price: t2,
+                color: '#2ecc71',
+                lineWidth: 3,
+                lineStyle: LightweightCharts.LineStyle.Solid,
+                axisLabelVisible: true,
+                title: `TARGET 2 (33%): ${t2.toFixed(1)}`,
+            }));
+        }
+
+        // Add marker at current price for entry point
+        const now = Math.floor(Date.now() / 1000);
+        candleSeries.setMarkers([{
+            time: now,
+            position: isLong ? 'belowBar' : 'aboveBar',
+            color: isLong ? '#27ae60' : '#e74c3c',
+            shape: isLong ? 'arrowUp' : 'arrowDown',
+            text: `${signal} @ ${entry?.toFixed(1) || '--'}`,
+            size: 2,
+        }]);
+
+        // Scroll to show current price
+        chart.timeScale().scrollToRealTime();
+    }
+
+    // Generate trade button - ALWAYS allows trading with visualization
+    document.getElementById('generate-trade-btn').addEventListener('click', function() {
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Analyzing...';
+
+        // Fetch combined signal to get entry/SL/targets
+        fetch(`/api/all-signals/?instrument=${instrument}`)
+        .then(response => response.json())
+        .then(data => {
+            const combined = data.signals?.combined;
+
+            if (!combined || !combined.entry_price) {
+                throw new Error('Could not get signal data');
+            }
+
+            // ALWAYS draw levels on chart regardless of agreement
+            drawTradeLevels({
+                signal: combined.signal || 'NEUTRAL',
+                entry_price: combined.entry_price,
+                stop_loss: combined.stop_loss,
+                target1: combined.target1,
+                target2: combined.target2
+            });
+
+            // Check agreement for auto-trade vs manual confirmation
+            const is3of3 = combined.agreement?.includes('3/3');
+            const hasSignal = combined.signal && combined.signal !== 'NEUTRAL';
+
+            if (hasSignal) {
+                // Always allow trading - ask for confirmation if not 3/3
+                const message = is3of3
+                    ? `Create ${combined.signal} trade?\n\nEntry: ${combined.entry_price.toFixed(1)}\nSL: ${combined.stop_loss.toFixed(1)}\nT1: ${combined.target1.toFixed(1)}\nT2: ${combined.target2.toFixed(1)}`
+                    : `Signal: ${combined.signal} (${combined.agreement})\n\nNOT 3/3 agreement - Manual override?\n\nEntry: ${combined.entry_price.toFixed(1)}\nSL: ${combined.stop_loss.toFixed(1)}\nT1: ${combined.target1.toFixed(1)}\nT2: ${combined.target2.toFixed(1)}`;
+
+                if (confirm(message)) {
+                    // Force create the trade
+                    return fetch('/api/generate-trade/', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: `instrument=${instrument}&force=true`
+                    }).then(r => r.json());
+                } else {
+                    return { status: 'cancelled', reason: 'Trade cancelled by user. Levels shown on chart.' };
+                }
+            } else {
+                return { status: 'neutral', reason: 'Signal is NEUTRAL - levels shown on chart for reference.' };
+            }
+        })
+        .then(result => {
+            if (result.status === 'pending' && result.trade_id) {
+                // Just update the notification bell badge (no toast/alert)
+                updateNotificationBadge(1);
+                // Refresh the pending trades dropdown content
+                refreshPendingTradesDropdown();
+            } else if (result.status === 'cancelled' || result.status === 'neutral') {
+                // Just show message, levels already on chart
+                console.log(result.reason);
+            } else if (result.error) {
+                console.error('Trade error:', result.error);
+            }
+        })
+        .catch(err => console.error('Trade error:', err))
+        .finally(() => {
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-plus-circle"></i> Trade';
+        });
+    });
+
+    // Initial load
+    loadAllSignals();
+
+    // Helper function to update notification bell badge
+    function updateNotificationBadge(delta) {
+        let badge = document.getElementById('pending-count');
+        const bellContainer = document.querySelector('.notification-bell');
+
+        if (!badge && delta > 0) {
+            // Create badge if it doesn't exist
+            badge = document.createElement('span');
+            badge.className = 'notification-badge';
+            badge.id = 'pending-count';
+            badge.textContent = delta;
+            if (bellContainer) {
+                bellContainer.appendChild(badge);
+            }
+        } else if (badge) {
+            // Update existing badge
+            let count = parseInt(badge.textContent) || 0;
+            count += delta;
+            if (count <= 0) {
+                badge.remove();
+            } else {
+                badge.textContent = count;
+            }
+        }
+    }
+
+    // Refresh pending trades dropdown content from server
+    function refreshPendingTradesDropdown() {
+        fetch('/api/pending-trades/')
+            .then(response => response.json())
+            .then(data => {
+                const list = document.getElementById('pending-trades-list');
+                if (!list) return;
+
+                if (data.trades && data.trades.length > 0) {
+                    list.innerHTML = data.trades.map(trade => `
+                        <div class="pending-trade-item ${trade.trade_type === 'LONG' ? 'long' : 'short'}" id="pending-item-${trade.id}">
+                            <div class="trade-header">
+                                <span class="trade-instrument">${trade.instrument}</span>
+                                <span class="trade-type-badge ${trade.trade_type === 'LONG' ? 'long' : 'short'}">
+                                    ${trade.trade_type}
+                                </span>
+                            </div>
+                            <div class="trade-details">
+                                <div>Entry: <strong>${parseFloat(trade.entry_price).toFixed(2)}</strong></div>
+                                <div>
+                                    <span class="text-danger">SL: ${parseFloat(trade.stop_loss).toFixed(2)}</span> |
+                                    <span class="text-success">T1: ${parseFloat(trade.target1).toFixed(2)}</span>
+                                </div>
+                            </div>
+                            <div class="trade-signals">
+                                <span class="signal-mini-badge ${trade.cpr_signal.includes('BUY') ? 'bg-success' : trade.cpr_signal.includes('SELL') ? 'bg-danger' : 'bg-secondary'}">CPR: ${trade.cpr_signal}</span>
+                                <span class="signal-mini-badge ${trade.technical_signal.includes('BUY') ? 'bg-success' : trade.technical_signal.includes('SELL') ? 'bg-danger' : 'bg-secondary'}">Tech: ${trade.technical_signal}</span>
+                                <span class="signal-mini-badge ${trade.news_signal.includes('BUY') ? 'bg-success' : trade.news_signal.includes('SELL') ? 'bg-danger' : 'bg-secondary'}">News: ${trade.news_signal}</span>
+                            </div>
+                            <div class="trade-actions">
+                                <button class="btn btn-danger btn-sm" onclick="rejectPendingTrade(${trade.id}, event)">
+                                    <i class="bi bi-x-circle"></i> Reject
+                                </button>
+                                <button class="btn btn-success btn-sm" onclick="approvePendingTrade(${trade.id}, event)">
+                                    <i class="bi bi-check-circle"></i> Approve
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = `
+                        <div class="no-pending-trades">
+                            <i class="bi bi-check-circle text-success"></i>
+                            <p>No pending trades</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(err => console.error('Failed to refresh pending trades:', err));
+    }
+
+    // Inline approve/reject trade functions
+    function approveTrade(e, tradeId) {
+        if (!confirm('Are you sure you want to APPROVE and EXECUTE this trade?')) return;
+
+        const btn = e.target.closest('button');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Executing...';
+
+        fetch(`/api/confirm-trade/${tradeId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: 'action=approve'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'approved') {
+                // Remove the card from UI
+                const card = document.getElementById(`pending-trade-${tradeId}`);
+                card.innerHTML = `<div class="card-body text-center py-3" style="background: rgba(0,255,136,0.2);">
+                    <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                    <span class="ms-2 fw-bold text-success">Trade Approved & Executed!</span>
+                    <span class="ms-2 text-muted">Order: ${data.order_id || 'N/A'}</span>
+                </div>`;
+                // Fade out after 3 seconds
+                setTimeout(() => card.style.display = 'none', 3000);
+                // Decrement notification badge
+                updateNotificationBadge(-1);
+            } else {
+                alert('Error: ' + (data.error || data.message));
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-circle"></i> Approve';
+            }
+        })
+        .catch(err => {
+            alert('Error: ' + err);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Approve';
+        });
+    }
+
+    function rejectTrade(e, tradeId) {
+        if (!confirm('Are you sure you want to REJECT this trade?')) return;
+
+        const btn = e.target.closest('button');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Rejecting...';
+
+        fetch(`/api/confirm-trade/${tradeId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: 'action=reject'
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Remove the card from UI
+            const card = document.getElementById(`pending-trade-${tradeId}`);
+            card.innerHTML = `<div class="card-body text-center py-3" style="background: rgba(255,71,87,0.2);">
+                <i class="bi bi-x-circle-fill text-danger fs-4"></i>
+                <span class="ms-2 fw-bold text-danger">Trade Rejected</span>
+            </div>`;
+            // Fade out after 2 seconds
+            setTimeout(() => card.style.display = 'none', 2000);
+            // Decrement notification badge
+            updateNotificationBadge(-1);
+        })
+        .catch(err => {
+            alert('Error: ' + err);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-x-circle"></i> Reject';
+        });
+    }
+</script>
+{% endblock %}

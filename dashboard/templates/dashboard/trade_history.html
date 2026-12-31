@@ -1,0 +1,142 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Trade History{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-primary mb-2">Total P&L</h6>
+                <div class="fs-3 fw-bold {% if total_pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if total_pnl >= 0 %}+{% endif %}{{ total_pnl|floatformat:0 }}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-warning mb-2">Win Rate</h6>
+                <div class="fs-3 fw-bold">{{ win_rate|floatformat:1 }}%</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-success mb-2">Wins</h6>
+                <div class="fs-3 fw-bold text-success">{{ wins }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-danger mb-2">Losses</h6>
+                <div class="fs-3 fw-bold text-danger">{{ losses }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-1 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-secondary mb-2">Rejected</h6>
+                <div class="fs-3 fw-bold text-secondary">{{ rejected_count }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trade History Table -->
+<div class="card">
+    <div class="card-header">
+        <h4 class="mb-0">
+            <i class="bi bi-clock-history"></i> Trade History
+        </h4>
+    </div>
+    <div class="card-body">
+        {% if trades %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Instrument</th>
+                        <th>Type</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>P&L</th>
+                        <th>Status</th>
+                        <th>Exit Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in trades %}
+                    <tr {% if trade.is_rejected %}style="background-color: rgba(108, 117, 125, 0.1);"{% endif %}>
+                        <td>
+                            {{ trade.entry_time|date:"d M" }}
+                            <br><small class="text-muted">{{ trade.entry_time|date:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <strong class="text-primary">{{ trade.instrument }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge {% if trade.trade_type == 'LONG' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ trade.trade_type }}
+                            </span>
+                        </td>
+                        <td>{{ trade.entry_price|floatformat:2 }}</td>
+                        <td>{% if trade.exit_price %}{{ trade.exit_price|floatformat:2 }}{% else %}-{% endif %}</td>
+                        <td>
+                            {% if trade.is_rejected %}
+                            <span class="text-muted">-</span>
+                            {% else %}
+                            <span class="fw-bold {% if trade.pnl >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if trade.pnl >= 0 %}+{% endif %}{{ trade.pnl|floatformat:0 }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if trade.is_rejected %}
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-x-circle"></i> REJECTED
+                            </span>
+                            {% elif trade.status == 'OPEN' %}
+                            <span class="badge bg-info">{{ trade.status }}</span>
+                            {% elif 'PROFIT' in trade.status %}
+                            <span class="badge bg-success">{{ trade.status }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ trade.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if trade.is_rejected %}
+                            <small class="text-muted">
+                                {% if trade.cpr_signal %}CPR: {{ trade.cpr_signal }}{% endif %}
+                                {% if trade.technical_signal %}<br>Tech: {{ trade.technical_signal }}{% endif %}
+                                {% if trade.news_signal %}<br>News: {{ trade.news_signal }}{% endif %}
+                            </small>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem; color: var(--accent-blue);"></i>
+            <p class="mt-3" style="font-size: 1.1rem;">No trade history yet</p>
+            <p class="text-muted">Your executed trades will appear here</p>
+            <a href="{% url 'dashboard:index' %}" class="btn btn-primary mt-3">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

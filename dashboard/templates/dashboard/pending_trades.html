@@ -1,0 +1,83 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Pending Trades{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-hourglass-split"></i> Pending Trade Confirmations
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if trades %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Instrument</th>
+                                <th>Type</th>
+                                <th>Entry</th>
+                                <th>Stop Loss</th>
+                                <th>Target</th>
+                                <th>R:R</th>
+                                <th>Signals</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trade in trades %}
+                            <tr>
+                                <td>{{ trade.created_at|date:"H:i" }}</td>
+                                <td>
+                                    <strong class="text-primary">{{ trade.instrument }}</strong>
+                                    <br><small class="text-muted">{{ trade.instrument_type }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge {% if trade.trade_type == 'LONG' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ trade.trade_type }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ trade.entry_price|floatformat:2 }}</strong></td>
+                                <td class="text-danger">{{ trade.stop_loss|floatformat:2 }}</td>
+                                <td class="text-success">{{ trade.target1|floatformat:2 }}</td>
+                                <td class="text-primary">1:{{ trade.risk_reward_ratio|floatformat:1 }}</td>
+                                <td style="font-size: 0.85rem;">
+                                    <div>
+                                        CPR: <span class="{% if 'BUY' in trade.cpr_signal %}text-success{% elif 'SELL' in trade.cpr_signal %}text-danger{% else %}text-muted{% endif %}">{{ trade.cpr_signal|default:"-" }}</span>
+                                    </div>
+                                    <div>
+                                        Tech: <span class="{% if 'BUY' in trade.technical_signal %}text-success{% elif 'SELL' in trade.technical_signal %}text-danger{% else %}text-muted{% endif %}">{{ trade.technical_signal|default:"-" }}</span>
+                                    </div>
+                                    <div>
+                                        News: <span class="{% if 'BUY' in trade.news_signal %}text-success{% elif 'SELL' in trade.news_signal %}text-danger{% else %}text-muted{% endif %}">{{ trade.news_signal|default:"-" }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{% url 'dashboard:trade_detail' trade.id %}" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-eye"></i> Review
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 3rem; color: var(--accent-blue);"></i>
+                    <p class="mt-3" style="font-size: 1.1rem;">No pending trades</p>
+                    <p class="text-muted">Trade signals will appear here when detected</p>
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-primary mt-3">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

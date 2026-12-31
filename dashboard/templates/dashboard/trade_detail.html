@@ -1,0 +1,254 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Trade Confirmation - {{ trade.instrument }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header" style="background: linear-gradient(135deg, #00d4ff, #0099cc); border-bottom: none;">
+                <h4 class="mb-0" style="color: #000;">
+                    <i class="bi bi-shield-check"></i> Trade Confirmation Required
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Trade Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card" style="background-color: var(--bg-card-lighter); border: 2px solid var(--border-color);">
+                            <div class="card-body text-center py-4">
+                                <h2 class="mb-2 {% if trade.trade_type == 'LONG' %}text-success{% else %}text-danger{% endif %}" style="font-size: 2.5rem; font-weight: bold;">
+                                    {{ trade.instrument }} {{ trade.trade_type }}
+                                </h2>
+                                <p class="mb-0" style="color: var(--text-secondary); font-size: 1.1rem;">{{ trade.instrument_type }}{% if trade.strike_price %} @ {{ trade.strike_price }}{% endif %}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card" style="background-color: var(--bg-card-lighter); border: 2px solid var(--border-color);">
+                            <div class="card-body">
+                                <div class="row text-center mb-3">
+                                    <div class="col-4">
+                                        <small style="color: var(--text-secondary);">Entry</small>
+                                        <div class="fs-4" style="color: var(--accent-yellow); font-weight: bold;">{{ trade.entry_price|floatformat:2 }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <small style="color: var(--text-secondary);">Stop Loss</small>
+                                        <div class="fs-4" style="color: var(--sell-color); font-weight: bold;">{{ trade.stop_loss|floatformat:2 }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <small style="color: var(--text-secondary);">Target</small>
+                                        <div class="fs-4" style="color: var(--buy-color); font-weight: bold;">{{ trade.target1|floatformat:2 }}</div>
+                                    </div>
+                                </div>
+                                <hr style="border-color: var(--border-color);">
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <small style="color: var(--text-secondary);">Quantity</small>
+                                        <div style="color: var(--text-primary); font-size: 1.2rem; font-weight: 600;">{{ trade.quantity }}</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small style="color: var(--text-secondary);">Risk:Reward</small>
+                                        <div style="color: var(--accent-blue); font-size: 1.2rem; font-weight: 600;">1:{{ trade.risk_reward_ratio|floatformat:1 }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Signals -->
+                <h5 class="mb-3" style="color: var(--text-primary);"><i class="bi bi-diagram-3"></i> Signal Analysis</h5>
+
+                <div class="row mb-4">
+                    <!-- CPR Signal -->
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="card h-100" style="background-color: var(--bg-card-lighter); border: 1px solid var(--border-color);">
+                            <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--bg-card); padding: 12px;">
+                                <span style="color: var(--text-primary); font-weight: 600;"><i class="bi bi-rulers"></i> CPR</span>
+                                <span class="badge {% if 'BUY' in trade.cpr_signal %}bg-success{% elif 'SELL' in trade.cpr_signal %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ trade.cpr_signal|default:"--" }}
+                                </span>
+                            </div>
+                            <div class="card-body" style="font-size: 0.95rem;">
+                                {% if trade.cpr_details %}
+                                <p style="color: var(--text-primary);"><strong>Position:</strong> {{ trade.cpr_details.position|default:"--" }}</p>
+                                <p style="color: var(--text-primary);"><strong>Day Type:</strong> {{ trade.cpr_details.day_type|default:"--" }}</p>
+                                <p style="color: var(--text-primary);"><strong>Levels:</strong><br>
+                                    <span style="color: var(--sell-color);">TC: {{ trade.cpr_details.levels.tc|floatformat:2|default:"--" }}</span><br>
+                                    <span style="color: var(--accent-yellow);">Pivot: {{ trade.cpr_details.levels.pivot|floatformat:2|default:"--" }}</span><br>
+                                    <span style="color: var(--buy-color);">BC: {{ trade.cpr_details.levels.bc|floatformat:2|default:"--" }}</span>
+                                </p>
+                                {% else %}
+                                <p style="color: var(--text-secondary);">No CPR data</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Technical Signal -->
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="card h-100" style="background-color: var(--bg-card-lighter); border: 1px solid var(--border-color);">
+                            <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--bg-card); padding: 12px;">
+                                <span style="color: var(--text-primary); font-weight: 600;"><i class="bi bi-bar-chart"></i> Technical</span>
+                                <span class="badge {% if 'BUY' in trade.technical_signal %}bg-success{% elif 'SELL' in trade.technical_signal %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ trade.technical_signal|default:"--" }}
+                                </span>
+                            </div>
+                            <div class="card-body" style="font-size: 0.95rem;">
+                                <p style="color: var(--text-primary);"><strong>Score:</strong> <span style="color: var(--accent-blue);">{{ trade.technical_score|floatformat:1 }}</span></p>
+                                {% if trade.technical_details %}
+                                <p style="color: var(--text-primary);"><strong>Buy Signals:</strong> <span style="color: var(--buy-color);">{{ trade.technical_details.buy_signals|default:0 }}</span></p>
+                                <p style="color: var(--text-primary);"><strong>Sell Signals:</strong> <span style="color: var(--sell-color);">{{ trade.technical_details.sell_signals|default:0 }}</span></p>
+                                {% if trade.technical_details.indicators %}
+                                <p style="color: var(--text-primary);"><strong>RSI:</strong> {{ trade.technical_details.indicators.rsi.value|floatformat:1|default:"--" }}</p>
+                                {% endif %}
+                                {% else %}
+                                <p style="color: var(--text-secondary);">No technical data</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- News Signal -->
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="card h-100" style="background-color: var(--bg-card-lighter); border: 1px solid var(--border-color);">
+                            <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--bg-card); padding: 12px;">
+                                <span style="color: var(--text-primary); font-weight: 600;"><i class="bi bi-newspaper"></i> News</span>
+                                <span class="badge {% if 'BUY' in trade.news_signal %}bg-success{% elif 'SELL' in trade.news_signal %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ trade.news_signal|default:"--" }}
+                                </span>
+                            </div>
+                            <div class="card-body" style="font-size: 0.95rem;">
+                                <p style="color: var(--text-primary);"><strong>Sentiment:</strong> {{ trade.news_sentiment|floatformat:3 }}</p>
+                                {% if trade.news_details %}
+                                <p style="color: var(--text-primary);"><strong>Mood:</strong> {{ trade.news_details.market_mood|default:"--" }}</p>
+                                <p style="color: var(--text-primary);"><strong>News Count:</strong> {{ trade.news_details.news_count|default:0 }}</p>
+                                <p>
+                                    <span style="color: var(--buy-color);">{{ trade.news_details.bullish_count|default:0 }} Bullish</span> /
+                                    <span style="color: var(--sell-color);">{{ trade.news_details.bearish_count|default:0 }} Bearish</span>
+                                </p>
+                                {% else %}
+                                <p style="color: var(--text-secondary);">No news data</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Signal Agreement Summary (3/3 Rule) -->
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="card h-100" style="background-color: var(--bg-card-lighter); border: 1px solid var(--border-color);">
+                            <div class="card-header d-flex justify-content-between align-items-center" style="background-color: var(--bg-card); padding: 12px;">
+                                <span style="color: var(--text-primary); font-weight: 600;"><i class="bi bi-check2-all"></i> Agreement</span>
+                                <span class="badge bg-info">3/3 Rule</span>
+                            </div>
+                            <div class="card-body" style="font-size: 0.95rem;">
+                                <p style="color: var(--text-primary);"><strong>Signals:</strong> CPR + Technical + News</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trade Rule Info -->
+                <div class="reasoning-box mb-4" style="background-color: var(--bg-card-lighter); border: 2px solid var(--accent-blue); border-radius: 10px; padding: 20px;">
+                    <h6 style="color: var(--accent-blue);"><i class="bi bi-info-circle"></i> Trading Rule</h6>
+                    <p class="mb-0" style="color: var(--text-primary); font-size: 1rem;">All 3 signals (CPR, Technical, News) must agree for trade execution. ATR-based SL/Target: 1.5x ATR for SL, 2.5x ATR for Target.</p>
+                </div>
+
+                <!-- Risk Warning -->
+                <div class="mb-4" style="background-color: rgba(255, 215, 0, 0.15); border: 2px solid var(--accent-yellow); border-radius: 10px; padding: 20px;">
+                    <h6 style="color: var(--accent-yellow);"><i class="bi bi-exclamation-triangle"></i> Risk Warning</h6>
+                    <ul class="mb-0" style="color: var(--text-primary); font-size: 0.95rem;">
+                        <li>Max Loss per trade: {{ trade.quantity }} × (Entry - SL) points</li>
+                        <li>Trading rules: 1 loss = STOP, 2 wins = STOP, Max 3 trades/day</li>
+                        <li>Ensure you understand the risks before confirming</li>
+                    </ul>
+                </div>
+
+                <!-- Confirmation Buttons -->
+                <form id="confirm-form" method="post">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label" style="color: var(--text-primary);">Notes (optional)</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Add any notes about this trade..." style="background-color: var(--bg-card-lighter); color: var(--text-primary); border-color: var(--border-color);"></textarea>
+                    </div>
+
+                    <div class="d-flex gap-3 justify-content-center flex-wrap">
+                        <button type="button" id="reject-btn" class="btn btn-lg" style="background-color: var(--sell-color); color: #fff; padding: 15px 30px; font-weight: bold; min-width: 180px;">
+                            <i class="bi bi-x-circle"></i> Reject
+                        </button>
+                        <a href="{% url 'dashboard:index' %}" class="btn btn-lg" style="background-color: var(--neutral-color); color: #000; padding: 15px 30px; font-weight: bold; min-width: 180px;">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </a>
+                        <button type="button" id="approve-btn" class="btn btn-lg" style="background-color: var(--buy-color); color: #000; padding: 15px 30px; font-weight: bold; min-width: 180px;">
+                            <i class="bi bi-check-circle"></i> Approve & Execute
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const tradeId = {{ trade.id }};
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    document.getElementById('approve-btn').addEventListener('click', function() {
+        if (!confirm('Are you sure you want to EXECUTE this trade?')) return;
+
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Executing...';
+
+        const notes = document.querySelector('textarea[name=notes]').value;
+
+        fetch(`/api/confirm-trade/${tradeId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            },
+            body: `action=approve&notes=${encodeURIComponent(notes)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'approved') {
+                alert('Trade approved and executed!');
+                window.location.href = '/';
+            } else {
+                alert('Error: ' + (data.error || data.message));
+            }
+        })
+        .catch(err => alert('Error: ' + err))
+        .finally(() => {
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-check-circle"></i> Approve & Execute';
+        });
+    });
+
+    document.getElementById('reject-btn').addEventListener('click', function() {
+        if (!confirm('Are you sure you want to REJECT this trade?')) return;
+
+        this.disabled = true;
+
+        const notes = document.querySelector('textarea[name=notes]').value;
+
+        fetch(`/api/confirm-trade/${tradeId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken
+            },
+            body: `action=reject&notes=${encodeURIComponent(notes)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('Trade rejected');
+            window.location.href = '/';
+        })
+        .catch(err => alert('Error: ' + err));
+    });
+</script>
+{% endblock %}

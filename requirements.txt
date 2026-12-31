@@ -1,0 +1,36 @@
+Django>=5.2,<5.3
+djangorestframework>=3.16,<4
+# Zerodha Kite Connect
+kiteconnect==5.0.1
+
+# Data Analysis
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Technical Analysis (note: ta-lib requires system installation)
+# ta-lib>=0.4.28  # Optional - requires C library
+# pandas-ta>=0.3.14b  # Optional - may have compatibility issues
+
+# AI - Claude API
+anthropic>=0.39.0
+requests>=2.31.0
+
+# News & Sentiment
+beautifulsoup4>=4.12.0
+textblob>=0.17.1
+feedparser>=6.0.10
+aiohttp>=3.9.0
+
+# Historical Data (for backtesting)
+yfinance>=0.2.40
+
+# Visualization
+matplotlib>=3.7.0
+plotly>=5.18.0
+
+# Utilities
+python-dotenv>=1.0.0
+schedule>=1.2.0
+
+# Logging
+loguru>=0.7.0

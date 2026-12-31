@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Algo Trading Dashboard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        /*
+         * SOFT CREAM THEME - Easy on Eyes
+         * Optimized for long viewing sessions with reduced eye strain
+         * Uses warmer tones and softer contrasts
+         */
+        :root {
+            /* Signal Colors - Softer, muted tones */
+            --buy-color: #2d8a50;           /* Muted forest green */
+            --buy-bg: #e8f5e9;              /* Very soft green tint */
+            --sell-color: #c0392b;          /* Muted brick red */
+            --sell-bg: #ffebee;             /* Very soft pink tint */
+            --neutral-color: #78909c;       /* Blue-gray - softer than pure gray */
+            --neutral-bg: #f5f5f5;          /* Warm off-white */
+
+            /* Base Colors - Warm cream/sepia tones */
+            --bg-body: #fafaf8;             /* Warm off-white body */
+            --bg-card: #fffffe;             /* Warm white cards */
+            --bg-card-header: #f7f6f3;      /* Soft cream header */
+            --text-primary: #37352f;        /* Warm dark brown (like Notion) */
+            --text-secondary: #6b6b6b;      /* Medium warm gray */
+            --text-muted: #9b9a97;          /* Light warm gray */
+            --border-color: #e6e6e4;        /* Soft warm border */
+
+            /* Accent Colors - Softer variants */
+            --accent-blue: #4a90d9;         /* Softer blue */
+            --accent-blue-light: #e8f1fb;   /* Very soft blue bg */
+            --accent-yellow: #b8860b;       /* Goldenrod - warm */
+            --accent-yellow-bg: #fef9e7;    /* Very soft cream */
+            --accent-purple: #8e7cc3;       /* Soft lavender */
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            letter-spacing: 0.01em;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Navigation - Clean header */
+        .navbar {
+            background-color: var(--bg-card) !important;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .navbar-brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent-blue) !important;
+        }
+
+        .nav-link {
+            color: var(--text-primary) !important;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            margin: 0 2px;
+        }
+
+        .nav-link:hover {
+            background-color: var(--bg-card-header);
+            color: var(--accent-blue) !important;
+        }
+
+        .nav-link.active {
+            background-color: var(--accent-blue-light);
+            color: var(--accent-blue) !important;
+        }
+
+        /* Cards - Very soft shadows, no hover effect */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .card-header {
+            background-color: var(--bg-card-header);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .card-header h5, .card-header h4 {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Signal Colors - Clear and distinct */
+        .signal-buy, .signal-strong-buy {
+            color: var(--buy-color) !important;
+            font-weight: 700;
+        }
+
+        .signal-sell, .signal-strong-sell {
+            color: var(--sell-color) !important;
+            font-weight: 700;
+        }
+
+        .signal-neutral, .signal-hold {
+            color: var(--neutral-color) !important;
+            font-weight: 600;
+        }
+
+        .price-up {
+            color: var(--buy-color);
+            font-weight: 600;
+        }
+
+        .price-down {
+            color: var(--sell-color);
+            font-weight: 600;
+        }
+
+        /* Text utilities */
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .text-success {
+            color: var(--buy-color) !important;
+        }
+
+        .text-danger {
+            color: var(--sell-color) !important;
+        }
+
+        .text-warning {
+            color: var(--accent-yellow) !important;
+        }
+
+        .text-primary {
+            color: var(--accent-blue) !important;
+        }
+
+        /* Signal Badges - Prominent and clear */
+        .signal-badge {
+            font-size: 1rem;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .signal-badge.buy, .signal-badge.strong-buy {
+            background-color: var(--buy-bg);
+            color: var(--buy-color);
+            border: 2px solid var(--buy-color);
+        }
+
+        .signal-badge.sell, .signal-badge.strong-sell {
+            background-color: var(--sell-bg);
+            color: var(--sell-color);
+            border: 2px solid var(--sell-color);
+        }
+
+        .signal-badge.neutral, .signal-badge.hold {
+            background-color: var(--neutral-bg);
+            color: var(--neutral-color);
+            border: 2px solid var(--neutral-color);
+        }
+
+        /* LTP Display - Comfortable size */
+        .ltp-display {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'SF Mono', 'Consolas', monospace;
+        }
+
+        /* CPR Levels - Color coded */
+        .cpr-level {
+            padding: 10px 16px;
+            margin: 4px 0;
+            border-radius: 8px;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .cpr-resistance {
+            background-color: var(--sell-bg);
+            border-left: 4px solid var(--sell-color);
+            color: var(--sell-color);
+        }
+
+        .cpr-pivot {
+            background-color: var(--accent-yellow-bg);
+            border-left: 4px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            font-weight: 700;
+        }
+
+        .cpr-support {
+            background-color: var(--buy-bg);
+            border-left: 4px solid var(--buy-color);
+            color: var(--buy-color);
+        }
+
+        /* Indicator Cards - No hover animation for less distraction */
+        .indicator-card {
+            background-color: var(--bg-card-header) !important;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .indicator-card div {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .indicator-card small {
+            color: var(--text-secondary) !important;
+        }
+
+        /* Badges - Bootstrap override for light theme */
+        .badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+
+        .bg-success {
+            background-color: var(--buy-color) !important;
+            color: #fff !important;
+        }
+
+        .bg-danger {
+            background-color: var(--sell-color) !important;
+            color: #fff !important;
+        }
+
+        .bg-warning {
+            background-color: var(--accent-yellow) !important;
+            color: #fff !important;
+        }
+
+        .bg-info {
+            background-color: var(--accent-blue) !important;
+            color: #fff !important;
+        }
+
+        .bg-secondary {
+            background-color: var(--neutral-color) !important;
+            color: #fff !important;
+        }
+
+        /* Alerts - Clear status indicators */
+        .alert {
+            border-radius: 10px;
+            border: 1px solid;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background-color: var(--buy-bg);
+            border-color: var(--buy-color);
+            color: var(--buy-color);
+        }
+
+        .alert-warning {
+            background-color: var(--accent-yellow-bg);
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .alert-danger {
+            background-color: var(--sell-bg);
+            border-color: var(--sell-color);
+            color: var(--sell-color);
+        }
+
+        /* Buttons - Clear hierarchy */
+        .btn-primary {
+            background-color: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .btn-success {
+            background-color: var(--buy-color);
+            border-color: var(--buy-color);
+        }
+
+        .btn-danger {
+            background-color: var(--sell-color);
+            border-color: var(--sell-color);
+        }
+
+        .btn-outline-light {
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline-light:hover {
+            background-color: var(--bg-card-header);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline-primary {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        .btn-outline-warning {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .btn-outline-warning.active, .btn-outline-warning:hover {
+            background-color: var(--accent-yellow);
+            color: #fff;
+        }
+
+        .btn-outline-info {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .btn-outline-info.active, .btn-outline-info:hover {
+            background-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        .btn-outline-success {
+            border-color: var(--buy-color);
+            color: var(--buy-color);
+        }
+
+        .btn-outline-success.active, .btn-outline-success:hover {
+            background-color: var(--buy-color);
+            color: #fff;
+        }
+
+        .btn-outline-secondary {
+            border-color: var(--neutral-color);
+            color: var(--neutral-color);
+        }
+
+        .btn-outline-secondary.active, .btn-outline-secondary:hover {
+            background-color: var(--neutral-color);
+            color: #fff;
+        }
+
+        /* Trade Cards */
+        .trade-card {
+            border-left: 5px solid;
+            background-color: var(--bg-card);
+        }
+
+        .trade-card.long {
+            border-left-color: var(--buy-color);
+            background-color: var(--buy-bg);
+        }
+
+        .trade-card.short {
+            border-left-color: var(--sell-color);
+            background-color: var(--sell-bg);
+        }
+
+        /* Form Elements */
+        .form-select {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+            font-weight: 500;
+        }
+
+        .form-select:focus {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+
+        /* Tables */
+        .table {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .table th {
+            background-color: var(--bg-card-header);
+            color: var(--text-primary);
+            font-weight: 600;
+            border-color: var(--border-color);
+        }
+
+        .table td {
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: var(--bg-card-header);
+        }
+
+        /* News Headlines */
+        .news-headline {
+            font-size: 0.9rem;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        /* News text colors - explicit for visibility on light theme */
+        /* News headlines - LARGER text for readability */
+        #news-positive .news-title,
+        #news-neutral .news-title,
+        #news-negative .news-title {
+            font-size: 0.85rem !important;  /* Larger than default small */
+            line-height: 1.4;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        #news-positive .news-title,
+        .news-bullish {
+            color: #0d5c24 !important;  /* Very dark green for bullish news */
+            font-weight: 600;
+        }
+
+        #news-neutral .news-title,
+        .news-neutral-text {
+            color: #6b5100 !important;  /* Very dark gold for neutral news */
+            font-weight: 600;
+        }
+
+        #news-negative .news-title,
+        .news-bearish {
+            color: #8b1a1a !important;  /* Very dark red for bearish news */
+            font-weight: 600;
+        }
+
+        /* News source styling */
+        .news-source {
+            font-size: 0.7rem !important;
+            color: var(--text-muted) !important;
+        }
+
+        /* News item container */
+        .news-item {
+            padding: 6px 0;
+        }
+
+        /* Ensure all text in news containers is visible */
+        #news-positive, #news-neutral, #news-negative {
+            color: var(--text-primary);
+        }
+
+        #news-positive div, #news-neutral div, #news-negative div {
+            color: inherit;
+        }
+
+        /* Reasoning Box */
+        .reasoning-box {
+            background-color: var(--bg-card-header);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        /* Typography */
+        .display-4, .display-6 {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .fs-3, .fs-4, .fs-5, .fs-6 {
+            color: var(--text-primary);
+        }
+
+        .display-4 {
+            font-size: 2.2rem;
+        }
+
+        .display-6 {
+            font-size: 1.6rem;
+        }
+
+        small.text-muted {
+            font-size: 0.85rem;
+        }
+
+        /* Chart Legend */
+        .chart-legend {
+            background: var(--bg-card-header) !important;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        /* Border utilities */
+        .border-bottom {
+            border-color: var(--border-color) !important;
+        }
+
+        .border-secondary {
+            border-color: var(--border-color) !important;
+        }
+
+        /* Footer */
+        footer {
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+        }
+
+        #refresh-countdown {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Spinner */
+        .spinner-border {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        /* Pending trades highlight */
+        .card[style*="accent-yellow"] {
+            border-color: var(--accent-yellow) !important;
+        }
+
+        /* Notification Bell Dropdown - Enhanced UI */
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+            padding: 10px 14px;
+            border-radius: 12px;
+            transition: all 0.25s ease;
+            background: transparent;
+        }
+
+        .notification-bell:hover {
+            background-color: rgba(184, 134, 11, 0.1);
+        }
+
+        /* Keep dropdown open when hovering over it */
+        .notification-bell:hover .pending-dropdown.show,
+        .pending-dropdown.show:hover {
+            display: block !important;
+        }
+
+        .notification-bell .bi-bell-fill {
+            font-size: 1.4rem;
+            color: var(--accent-yellow);
+            transition: transform 0.3s ease;
+        }
+
+        .notification-bell:hover .bi-bell-fill {
+            animation: bell-ring 0.5s ease;
+        }
+
+        @keyframes bell-ring {
+            0%, 100% { transform: rotate(0); }
+            20% { transform: rotate(15deg); }
+            40% { transform: rotate(-15deg); }
+            60% { transform: rotate(10deg); }
+            80% { transform: rotate(-10deg); }
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 3px 7px;
+            border-radius: 12px;
+            min-width: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+            animation: pulse-badge 2s infinite;
+        }
+
+        @keyframes pulse-badge {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4); }
+            50% { transform: scale(1.1); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.6); }
+        }
+
+        .pending-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 400px;
+            max-height: 520px;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 8px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+        }
+
+        .pending-dropdown.show {
+            display: block;
+            animation: dropdownSlide 0.25s ease-out;
+        }
+
+        @keyframes dropdownSlide {
+            from { opacity: 0; transform: translateY(-15px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .pending-dropdown-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pending-dropdown-header h6 {
+            color: #1a1a1a;
+            font-weight: 800;
+            margin: 0;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+        }
+
+        .pending-dropdown-header .header-count {
+            background: rgba(0,0,0,0.15);
+            color: #1a1a1a;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .pending-trade-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pending-trade-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            transition: width 0.2s ease;
+        }
+
+        .pending-trade-item.long::before {
+            background: linear-gradient(180deg, var(--buy-color), #22c55e);
+        }
+
+        .pending-trade-item.short::before {
+            background: linear-gradient(180deg, var(--sell-color), #f87171);
+        }
+
+        .pending-trade-item:hover {
+            background-color: var(--bg-card-header);
+        }
+
+        .pending-trade-item:hover::before {
+            width: 6px;
+        }
+
+        .pending-trade-item:last-child {
+            border-bottom: none;
+            border-radius: 0 0 16px 16px;
+        }
+
+        .trade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .trade-instrument {
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: var(--text-primary);
+            letter-spacing: 0.02em;
+        }
+
+        .trade-type-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .trade-type-badge.long {
+            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .trade-type-badge.short {
+            background: linear-gradient(135deg, #fef2f2, #fecaca);
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .trade-details {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            background: var(--bg-card-header);
+            padding: 10px 12px;
+            border-radius: 8px;
+        }
+
+        .trade-details div {
+            margin-bottom: 4px;
+        }
+
+        .trade-details div:last-child {
+            margin-bottom: 0;
+        }
+
+        .trade-signals {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .signal-mini-badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .trade-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .trade-actions .btn {
+            flex: 1;
+            padding: 10px 16px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .trade-actions .btn-success {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border: none;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+        }
+
+        .trade-actions .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(34, 197, 94, 0.4);
+        }
+
+        .trade-actions .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border: none;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .trade-actions .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .no-pending-trades {
+            padding: 50px 30px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .no-pending-trades i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            display: block;
+            color: var(--buy-color);
+            opacity: 0.8;
+        }
+
+        .no-pending-trades p {
+            font-size: 1rem;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .no-pending-trades small {
+            display: block;
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Custom scrollbar for dropdown */
+        .pending-dropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .pending-dropdown::-webkit-scrollbar-track {
+            background: var(--bg-card-header);
+            border-radius: 3px;
+        }
+
+        .pending-dropdown::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .pending-dropdown::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ===== Lazy Loading & Skeleton Loaders ===== */
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card-header) 25%, var(--border-color) 50%, var(--bg-card-header) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+
+        @keyframes skeleton-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .skeleton-text {
+            height: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .skeleton-text-sm {
+            height: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .skeleton-badge {
+            height: 1.5rem;
+            width: 4rem;
+            display: inline-block;
+        }
+
+        .skeleton-chart {
+            height: 400px;
+            width: 100%;
+        }
+
+        .skeleton-value {
+            height: 2rem;
+            width: 5rem;
+            display: inline-block;
+        }
+
+        .skeleton-card {
+            padding: 1rem;
+        }
+
+        .component-loading {
+            position: relative;
+            min-height: 100px;
+        }
+
+        .component-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            margin: -12px 0 0 -12px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .lazy-load-container {
+            opacity: 0;
+            transition: opacity 0.3s ease-in;
+        }
+
+        .lazy-load-container.loaded {
+            opacity: 1;
+        }
+
+        .loading-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        .loading-indicator .spinner-border {
+            margin-right: 0.5rem;
+        }
+
+        /* Component-specific skeletons */
+        .news-skeleton {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .news-skeleton-item {
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+
+        .news-skeleton-item .skeleton {
+            flex: 1;
+        }
+
+        .indicator-skeleton {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .indicator-skeleton-item {
+            padding: 0.5rem;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'dashboard:index' %}">
+                <i class="bi bi-graph-up-arrow"></i> Algo Trading
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'dashboard:index' %}">
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'trade_history' %}active{% endif %}" href="{% url 'dashboard:trade_history' %}">
+                            <i class="bi bi-clock-history"></i> History
+                        </a>
+                    </li>
+                </ul>
+                <!-- Notification Bell for Pending Trades -->
+                <div class="notification-bell me-3" id="pending-bell" onclick="togglePendingDropdown()">
+                    <i class="bi bi-bell-fill"></i>
+                    {% if pending_count %}<span class="notification-badge" id="pending-count">{{ pending_count }}</span>{% endif %}
+                    <div class="pending-dropdown" id="pending-dropdown">
+                        <div class="pending-dropdown-header">
+                            <h6><i class="bi bi-hourglass-split me-2"></i>Pending Confirmations</h6>
+                        </div>
+                        <div id="pending-trades-list">
+                            {% if pending_trades %}
+                                {% for trade in pending_trades %}
+                                <div class="pending-trade-item {% if trade.trade_type == 'LONG' %}long{% else %}short{% endif %}" id="pending-item-{{ trade.id }}">
+                                    <div class="trade-header">
+                                        <span class="trade-instrument">{{ trade.instrument }}</span>
+                                        <span class="trade-type-badge {% if trade.trade_type == 'LONG' %}long{% else %}short{% endif %}">
+                                            {{ trade.trade_type }}
+                                        </span>
+                                    </div>
+                                    <div class="trade-details">
+                                        <div>Entry: <strong>{{ trade.entry_price|floatformat:2 }}</strong></div>
+                                        <div>
+                                            <span class="text-danger">SL: {{ trade.stop_loss|floatformat:2 }}</span> |
+                                            <span class="text-success">T1: {{ trade.target1|floatformat:2 }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="trade-signals">
+                                        <span class="signal-mini-badge {% if 'BUY' in trade.cpr_signal %}bg-success{% elif 'SELL' in trade.cpr_signal %}bg-danger{% else %}bg-secondary{% endif %}">CPR: {{ trade.cpr_signal }}</span>
+                                        <span class="signal-mini-badge {% if 'BUY' in trade.technical_signal %}bg-success{% elif 'SELL' in trade.technical_signal %}bg-danger{% else %}bg-secondary{% endif %}">Tech: {{ trade.technical_signal }}</span>
+                                        <span class="signal-mini-badge {% if 'BUY' in trade.news_signal %}bg-success{% elif 'SELL' in trade.news_signal %}bg-danger{% else %}bg-secondary{% endif %}">News: {{ trade.news_signal }}</span>
+                                    </div>
+                                    <div class="trade-actions">
+                                        <button class="btn btn-danger btn-sm" onclick="rejectPendingTrade({{ trade.id }}, event)">
+                                            <i class="bi bi-x-circle"></i> Reject
+                                        </button>
+                                        <button class="btn btn-success btn-sm" onclick="approvePendingTrade({{ trade.id }}, event)">
+                                            <i class="bi bi-check-circle"></i> Approve
+                                        </button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="no-pending-trades">
+                                    <i class="bi bi-check-circle text-success"></i>
+                                    <p>No pending trades</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <select id="instrument-select" class="form-select form-select-sm me-3" style="width: auto;">
+                        <option value="NIFTY" {% if instrument == 'NIFTY' %}selected{% endif %}>NIFTY 50</option>
+                        <option value="BANKNIFTY" {% if instrument == 'BANKNIFTY' %}selected{% endif %}>Bank NIFTY</option>
+                    </select>
+                    <span id="refresh-countdown" class="me-2"></span>
+                    <button id="refresh-btn" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="mt-5 py-3 text-center">
+        <small>Algo Trading System - CPR + Technical + News (3/3 Signal Agreement)</small>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Instrument selector
+        document.getElementById('instrument-select').addEventListener('change', function() {
+            const url = new URL(window.location);
+            url.searchParams.set('instrument', this.value);
+            window.location = url;
+        });
+
+        // Auto-refresh countdown (60 seconds)
+        let refreshInterval = 60;
+        let countdown = refreshInterval;
+        const countdownEl = document.getElementById('refresh-countdown');
+
+        function updateCountdown() {
+            countdown--;
+            if (countdown <= 0) {
+                countdown = refreshInterval;
+                refreshData();
+            }
+            countdownEl.textContent = `Refresh in ${countdown}s`;
+        }
+
+        setInterval(updateCountdown, 1000);
+
+        // Refresh button
+        document.getElementById('refresh-btn').addEventListener('click', function() {
+            countdown = refreshInterval;
+            refreshData();
+        });
+
+        function refreshData() {
+            if (typeof loadAllSignals === 'function') {
+                loadAllSignals();
+            }
+        }
+
+        // ===== Pending Trades Notification Dropdown =====
+        let dropdownCloseTimeout = null;
+
+        function togglePendingDropdown(event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById('pending-dropdown');
+
+            // Clear any pending close timeout
+            if (dropdownCloseTimeout) {
+                clearTimeout(dropdownCloseTimeout);
+                dropdownCloseTimeout = null;
+            }
+
+            dropdown.classList.toggle('show');
+        }
+
+        // Keep dropdown open when mouse is over it
+        document.addEventListener('DOMContentLoaded', function() {
+            const bell = document.getElementById('pending-bell');
+            const dropdown = document.getElementById('pending-dropdown');
+
+            if (bell && dropdown) {
+                // Prevent dropdown from closing when hovering over it
+                dropdown.addEventListener('mouseenter', function() {
+                    if (dropdownCloseTimeout) {
+                        clearTimeout(dropdownCloseTimeout);
+                        dropdownCloseTimeout = null;
+                    }
+                });
+
+                // Also prevent closing when mouse is on the bell
+                bell.addEventListener('mouseenter', function() {
+                    if (dropdownCloseTimeout) {
+                        clearTimeout(dropdownCloseTimeout);
+                        dropdownCloseTimeout = null;
+                    }
+                });
+            }
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const bell = document.getElementById('pending-bell');
+            const dropdown = document.getElementById('pending-dropdown');
+            if (bell && dropdown && !bell.contains(event.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Approve pending trade
+        function approvePendingTrade(tradeId, event) {
+            if (event) event.stopPropagation();
+
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            btn.disabled = true;
+
+            fetch(`/api/confirm-trade/${tradeId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: 'action=approve'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'approved') {
+                    // Remove the trade item from dropdown with animation
+                    const tradeItem = document.getElementById(`pending-item-${tradeId}`);
+                    if (tradeItem) {
+                        tradeItem.style.transition = 'all 0.3s ease';
+                        tradeItem.style.opacity = '0';
+                        tradeItem.style.transform = 'translateX(100%)';
+                        setTimeout(() => {
+                            tradeItem.remove();
+                            updatePendingCount(-1);
+                            checkEmptyDropdown();
+                        }, 300);
+                    }
+                    showNotification('Trade approved successfully!', 'success');
+                } else {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    showNotification(data.error || 'Failed to approve trade', 'error');
+                }
+            })
+            .catch(error => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showNotification('Network error. Please try again.', 'error');
+            });
+        }
+
+        // Reject pending trade
+        function rejectPendingTrade(tradeId, event) {
+            if (event) event.stopPropagation();
+
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            btn.disabled = true;
+
+            fetch(`/api/confirm-trade/${tradeId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: 'action=reject'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'rejected') {
+                    // Remove the trade item from dropdown with animation
+                    const tradeItem = document.getElementById(`pending-item-${tradeId}`);
+                    if (tradeItem) {
+                        tradeItem.style.transition = 'all 0.3s ease';
+                        tradeItem.style.opacity = '0';
+                        tradeItem.style.transform = 'translateX(-100%)';
+                        setTimeout(() => {
+                            tradeItem.remove();
+                            updatePendingCount(-1);
+                            checkEmptyDropdown();
+                        }, 300);
+                    }
+                    showNotification('Trade rejected', 'info');
+                } else {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    showNotification(data.error || 'Failed to reject trade', 'error');
+                }
+            })
+            .catch(error => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showNotification('Network error. Please try again.', 'error');
+            });
+        }
+
+        // Update pending count badge
+        function updatePendingCount(delta) {
+            const badge = document.getElementById('pending-count');
+            if (badge) {
+                let count = parseInt(badge.textContent) + delta;
+                if (count <= 0) {
+                    badge.remove();
+                } else {
+                    badge.textContent = count;
+                }
+            }
+        }
+
+        // Check if dropdown is empty and show message
+        function checkEmptyDropdown() {
+            const list = document.getElementById('pending-trades-list');
+            if (list && list.querySelectorAll('.pending-trade-item').length === 0) {
+                list.innerHTML = `
+                    <div class="no-pending-trades">
+                        <i class="bi bi-check-circle text-success"></i>
+                        <p>No pending trades</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Get CSRF token
+        function getCsrfToken() {
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Show notification toast
+        function showNotification(message, type) {
+            // Create toast container if it doesn't exist
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999;';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} alert-dismissible fade show`;
+            toast.style.cssText = 'min-width: 250px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            container.appendChild(toast);
+
+            // Auto dismiss after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 150);
+            }, 3000);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
