@@ -1,3 +1,5 @@
+![Project banner](docs/assets/banner.svg)
+
 # Algo Trading System
 
 Django dashboard, market-data integrations and paper-trading research tools.
@@ -30,3 +32,17 @@ credentials, subscriptions or local Ollama service. Strategy results have not
 been validated for live use. This is a local source release, not a production
 trading deployment. See `PROJECT-NOTES.md` for the original design notes, which
 may contain outdated provider details and example market assumptions.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  Market["Operator-configured data"] --> Signals["Signal aggregation"]
+  News["News analysis"] --> Signals
+  LLM["Optional Ollama / Anthropic"] --> Signals
+  Signals --> Dashboard["Django research dashboard"]
+  Dashboard --> Paper["Paper-mode review"]
+  Paper --> History["Local history + statistics"]
+```
+
+[Publication verification](VERIFICATION.md) · [GitHub profile](https://github.com/pratyushsetu28)
